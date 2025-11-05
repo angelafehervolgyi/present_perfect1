@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Present Perfect gyakorló</title>
+  <style>
+    :root{
+      --bg:#f7f9fc;
+      --card:#fff;
+      --accent:#0b5cff;
+      --correct:#006d2c;
+      --wrong:#a50b0b;
+      --muted:#6b7280;
+    }
+    /* Rainbow background */
+    body{
+      font-family: Inter, Roboto, Arial, sans-serif;
+      margin:0;
+      padding:20px;
+      color:#0b1220;
+      background: linear-gradient(90deg,
+        #ff6b6b 0%,
+        #ffb86b 18%,
+        #fff36b 36%,
+        #9fffa7 54%,
+        #7fd3ff 72%,
+        #c8a3ff 86%,
+        #ffb0e6 100%);
+    }
+    .container{
+      max-width:980px;
+      margin:0 auto;
+      background:var(--card);
+      padding:20px;
+      border-radius:10px;
+      box-shadow:0 6px 30px rgba(10,30,80,0.08);
+    }
+    h1{margin:0 0 10px 0;font-size:22px}
+    p.lead{margin:0 0 16px 0;color:var(--muted)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+    .task-btn{
+      background:#fff;border:1px solid #e2e8f0;padding:8px 12px;border-radius:8px;cursor:pointer;
+    }
+    .task-btn.active{background:var(--accent);color:#fff;border-color:transparent}
+    .status-row{display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+    .status{
+      background:#f1f5f9;padding:8px 12px;border-radius:8px;color:#0b1220;font-weight:600;
+    }
+    .card{
+      background:linear-gradient(180deg, #fff 0%, #fbfdff 100%);
+      border-radius:10px;padding:18px;margin-bottom:14px;border:1px solid #e6eefb;
+    }
+    label{display:block;margin-bottom:6px;font-weight:600}
+    input[type="text"]{padding:8px;border-radius:8px;border:1px solid #d1d5db;width:100%;box-sizing:border-box}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .small{font-size:13px;color:var(--muted)}
+    .btn{
+      background:var(--accent);color:#fff;padding:10px 14px;border-radius:8px;border:0;cursor:pointer;font-weight:700;
+    }
+    .btn.secondary{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+    .feedback{margin-top:10px;padding:10px;border-radius:8px}
+    .feedback.correct{background:#ecfdf5;color:var(--correct);border:1px solid rgba(0,109,44,0.12);font-weight:800}
+    .feedback.wrong{background:#fff1f2;color:var(--wrong);border:1px solid rgba(165,11,11,0.08);font-weight:800}
+    .scramble-words{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+    .word-btn{padding:8px 10px;border-radius:8px;border:1px solid #e6eefb;background:#fff;cursor:pointer}
+    .word-btn.disabled{opacity:0.4;cursor:default}
+    .built{min-height:36px;padding:8px;border-radius:8px;border:1px dashed #cbd5e1;background:#fbfdff}
+    .score{font-size:16px;font-weight:800}
+    .meta{color:var(--muted);font-size:13px}
+    .footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
+    .danger{color:var(--wrong);font-weight:700}
+    .tiny{font-size:12px;color:var(--muted)}
+    .select-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:10px}
+    .choice{padding:8px;border-radius:8px;border:1px solid #e6eefb;background:#fff;cursor:pointer;text-align:center}
+    .choice.selected{background:var(--accent);color:#fff;border-color:transparent;font-weight:700}
+    .controls-right{margin-left:auto;display:flex;gap:8px}
+    @media (max-width:640px){
+      .row{flex-direction:column}
+      .controls{gap:6px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <h1>Present Perfect gyakorló</h1>
+    <p class="lead">Gyakorold a present perfect (have/has + 3. alak) használatát. Válassz feladatot a gombokkal. A pontszámot csak a helyes megoldások növelik: minden helyes megoldás = 1 pont.</p>
+
+    <div class="controls" role="tablist" aria-label="Feladattípusok">
+      <button class="task-btn active" data-task="fill" role="tab">Fill-in (have/has + past participle)</button>
+      <button class="task-btn" data-task="translate" role="tab">Translation (hu → en)</button>
+      <button class="task-btn" data-task="wordorder" role="tab">Word order (sentence order)</button>
+      <button class="task-btn" data-task="thirdform" role="tab">Third form — choose / type</button>
+    </div>
+
+    <div class="status-row">
+      <div class="status score">Pontok: <span id="score">0</span></div>
+      <div class="status">Próbálkozások: <span id="attempts">0</span></div>
+      <div class="meta" id="current-task-label">Fill-in</div>
+      <div class="controls-right">
+        <button class="task-btn secondary" id="skip">Következő (skip)</button>
+        <button class="task-btn" id="reset">Újrakezd</button>
+      </div>
+    </div>
+
+    <!-- Fill-in task: single input for have/has + past participle -->
+    <section id="task-fill" class="card task-card" aria-hidden="false">
+      <div id="fill-question">
+        <label>Kiegészítendő mondat:</label>
+        <div class="small" id="fill-sentence">Loading...</div>
+      </div>
+
+      <div style="margin-top:12px">
+        <label>Írd be egy ablakba: have/has + 3. alak (pl. "has finished")</label>
+        <input type="text" id="fill-answer" placeholder="pl. has finished">
+      </div>
+
+      <div style="margin-top:12px" class="row">
+        <button class="btn" id="fill-submit">Ellenőrzés</button>
+        <button class="btn secondary" id="fill-show">Megoldás megmutatása</button>
+      </div>
+      <div id="fill-feedback" class="feedback" style="display:none"></div>
+    </section>
+
+    <!-- Translation task -->
+    <section id="task-translate" class="card task-card" aria-hidden="true" style="display:none">
+      <label>Fordítsd le angolra present perfectben (have/has + 3. alak):</label>
+      <div class="small" id="translate-sentence" style="margin-top:8px">Loading...</div>
+      <div style="margin-top:10px">
+        <input type="text" id="translate-input" placeholder="Írd be az angol mondatot">
+      </div>
+      <div style="margin-top:12px" class="row">
+        <button class="btn" id="translate-submit">Ellenőrzés</button>
+        <button class="btn secondary" id="translate-show">Megoldás megmutatása</button>
+      </div>
+      <div id="translate-feedback" class="feedback" style="display:none"></div>
+    </section>
+
+    <!-- Word order task -->
+    <section id="task-wordorder" class="card task-card" aria-hidden="true" style="display:none">
+      <label>Rendezze sorba a szavakat, hogy present perfect mondatot kapj:</label>
+      <div class="small" id="wordorder-clue" style="margin-top:8px">Loading...</div>
+
+      <div class="scramble-words" id="word-buttons" style="margin-top:12px"></div>
+      <div style="margin-top:12px">
+        <label>Épített mondat:</label>
+        <div class="built" id="built-sentence"></div>
+      </div>
+
+      <div style="margin-top:12px" class="row">
+        <button class="btn" id="wordorder-submit">Ellenőrzés</button>
+        <button class="btn secondary" id="wordorder-reset">Töröl</button>
+      </div>
+      <div id="wordorder-feedback" class="feedback" style="display:none"></div>
+    </section>
+
+    <!-- Third form task -->
+    <section id="task-thirdform" class="card task-card" aria-hidden="true" style="display:none">
+      <label>Írd be / válaszd ki az igék 3. alakját (regular & irregular):</label>
+      <div class="small" id="thirdform-clue" style="margin-top:8px">Loading...</div>
+
+      <div style="margin-top:10px" id="thirdform-choices" class="select-grid"></div>
+
+      <div style="margin-top:12px" class="row">
+        <input type="text" id="thirdform-input" placeholder="Ha írod: írd be a 3. alakot itt">
+        <button class="btn" id="thirdform-submit">Ellenőrzés</button>
+      </div>
+      <div id="thirdform-feedback" class="feedback" style="display:none"></div>
+    </section>
+
+    <div class="footer">
+      <div class="tiny">A pontokat csak a helyes megoldások növelik. Hibás próbálkozásnál jelenik meg a piros "Try again!", hibás megoldás után maradhatsz ugyanannál a kérdésnél és újrapróbálkozhatsz.</div>
+      <div class="tiny">Készítette: angolórás gyakorló — automata ellenőrzéssel</div>
+    </div>
+  </div>
+
+  <script>
+    // Data for all tasks
+    const fillItems = [
+      { prompt: "She ___ (to finish) her homework.", subject: "She", verb: "finish", pp: "finished", hint: "regular" },
+      { prompt: "I ___ (to eat) breakfast already.", subject: "I", verb: "eat", pp: "eaten", hint: "irregular" },
+      { prompt: "They ___ (to see) that movie.", subject: "They", verb: "see", pp: "seen", hint: "irregular" },
+      { prompt: "He ___ (to arrive) late.", subject: "He", verb: "arrive", pp: "arrived", hint: "regular" },
+      { prompt: "We ___ (to do) our homework.", subject: "We", verb: "do", pp: "done", hint: "irregular" },
+      { prompt: "You ___ (to break) the glass.", subject: "You", verb: "break", pp: "broken", hint: "irregular" }
+    ];
+
+    const translateItems = [
+      { hu: "Ő már megevett egy almát.", en: "She has eaten an apple." },
+      { hu: "Már elkészült a házi feladatom.", en: "I have finished my homework." },
+      { hu: "Ő elolvasta azt a könyvet.", en: "He has read that book." },
+      { hu: "Mi már láttuk a filmet.", en: "We have seen the film." },
+      { hu: "Te már megetted az ebédedet?", en: "Have you eaten your lunch?" },
+      { hu: "Ők sosem jártak Londonban.", en: "They have never been to London." }
+    ];
+
+    const wordorderItems = [
+      { words: ["has","already","She","eaten","an","apple"], correct: "She has already eaten an apple." },
+      { words: ["have","I","just","finished","my","homework"], correct: "I have just finished my homework." },
+      { words: ["They","have","never","been","to","London"], correct: "They have never been to London." },
+      { words: ["Has","he","seen","that","film"], correct: "Has he seen that film?" },
+      { words: ["We","have","done","our","project"], correct: "We have done our project." }
+    ];
+
+    const thirdFormItems = [
+      { base: "go", pp: "gone", choices: ["goed","gone","went"] },
+      { base: "play", pp: "played", choices: ["played","playd","plays"] },
+      { base: "write", pp: "written", choices: ["wrtten","wrote","written"] },
+      { base: "buy", pp: "bought", choices: ["buied","bought","buyed"] },
+      { base: "finish", pp: "finished", choices: ["finished","finish","finised"] },
+      { base: "take", pp: "taken", choices: ["taked","taken","takeen"] }
+    ];
+
+    // App state
+    let score = 0, attempts = 0;
+    let currentTask = "fill";
+    let currentIndex = 0;
+
+    // Elements
+    const scoreEl = document.getElementById("score");
+    const attemptsEl = document.getElementById("attempts");
+    const taskButtons = document.querySelectorAll(".task-btn[data-task]");
+    const currentTaskLabel = document.getElementById("current-task-label");
+    const skipBtn = document.getElementById("skip");
+    const resetBtn = document.getElementById("reset");
+
+    // Fill elements
+    const fillSection = document.getElementById("task-fill");
+    const fillSentence = document.getElementById("fill-sentence");
+    const fillAnswer = document.getElementById("fill-answer");
+    const fillSubmit = document.getElementById("fill-submit");
+    const fillShow = document.getElementById("fill-show");
+    const fillFeedback = document.getElementById("fill-feedback");
+
+    // Translate elements
+    const translateSection = document.getElementById("task-translate");
+    const translateSentence = document.getElementById("translate-sentence");
+    const translateInput = document.getElementById("translate-input");
+    const translateSubmit = document.getElementById("translate-submit");
+    const translateShow = document.getElementById("translate-show");
+    const translateFeedback = document.getElementById("translate-feedback");
+
+    // Word order elements
+    const wordSection = document.getElementById("task-wordorder");
+    const wordClue = document.getElementById("wordorder-clue");
+    const wordButtons = document.getElementById("word-buttons");
+    const built = document.getElementById("built-sentence");
+    const wordSubmit = document.getElementById("wordorder-submit");
+    const wordReset = document.getElementById("wordorder-reset");
+    const wordFeedback = document.getElementById("wordorder-feedback");
+
+    // Third form elements
+    const thirdSection = document.getElementById("task-thirdform");
+    const thirdClue = document.getElementById("thirdform-clue");
+    const thirdChoices = document.getElementById("thirdform-choices");
+    const thirdInput = document.getElementById("thirdform-input");
+    const thirdSubmit = document.getElementById("thirdform-submit");
+    const thirdFeedback = document.getElementById("thirdform-feedback");
+
+    // Init
+    function init(){
+      bindTaskButtons();
+      bindControls();
+      loadTask("fill");
+      updateStatus();
+    }
+
+    function bindTaskButtons(){
+      taskButtons.forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          taskButtons.forEach(b=>b.classList.remove("active"));
+          btn.classList.add("active");
+          const task = btn.dataset.task;
+          loadTask(task);
+        });
+      });
+    }
+
+    function bindControls(){
+      skipBtn.addEventListener("click", ()=>{ nextQuestion(); });
+      resetBtn.addEventListener("click", resetAll);
+
+      // Fill
+      fillSubmit.addEventListener("click", ()=> {
+        checkFill();
+      });
+      fillShow.addEventListener("click", ()=> {
+        revealFill();
+      });
+
+      // Translate
+      translateSubmit.addEventListener("click", ()=> {
+        checkTranslate();
+      });
+      translateShow.addEventListener("click", ()=> {
+        revealTranslate();
+      });
+
+      // Word order
+      wordSubmit.addEventListener("click", ()=> {
+        checkWordOrder();
+      });
+      wordReset.addEventListener("click", ()=> {
+        resetBuilt();
+      });
+
+      // Third form
+      thirdSubmit.addEventListener("click", ()=> {
+        checkThirdForm();
+      });
+
+      // word buttons container delegated click
+      wordButtons.addEventListener("click", (e)=>{
+        if(e.target.classList.contains("word-btn") && !e.target.classList.contains("disabled")){
+          const word = e.target.dataset.word;
+          e.target.classList.add("disabled");
+          appendBuilt(word);
+        }
+      });
+
+      thirdChoices.addEventListener("click", (e)=>{
+        if(e.target.classList.contains("choice")){
+          Array.from(thirdChoices.children).forEach(c=>c.classList.remove("selected"));
+          e.target.classList.add("selected");
+          thirdInput.value = e.target.dataset.value;
+        }
+      });
+    }
+
+    function updateStatus(){
+      scoreEl.textContent = score;
+      attemptsEl.textContent = attempts;
+    }
+
+    // Task loading
+    function loadTask(task){
+      document.querySelectorAll(".task-card").forEach(s=>{ s.style.display = "none"; s.setAttribute("aria-hidden","true"); });
+      currentTask = task;
+      currentIndex = 0;
+      if(task === "fill"){
+        fillSection.style.display = "block";
+        fillSection.setAttribute("aria-hidden","false");
+        currentTaskLabel.textContent = "Fill-in";
+        renderFill();
+      } else if(task === "translate"){
+        translateSection.style.display = "block";
+        translateSection.setAttribute("aria-hidden","false");
+        currentTaskLabel.textContent = "Translation";
+        renderTranslate();
+      } else if(task === "wordorder"){
+        wordSection.style.display = "block";
+        wordSection.setAttribute("aria-hidden","false");
+        currentTaskLabel.textContent = "Word order";
+        renderWordOrder();
+      } else if(task === "thirdform"){
+        thirdSection.style.display = "block";
+        thirdSection.setAttribute("aria-hidden","false");
+        currentTaskLabel.textContent = "Third form";
+        renderThirdForm();
+      }
+      updateStatus();
+    }
+
+    function nextQuestion(){
+      if(currentTask === "fill"){
+        currentIndex = (currentIndex + 1) % fillItems.length;
+        renderFill();
+      } else if(currentTask === "translate"){
+        currentIndex = (currentIndex + 1) % translateItems.length;
+        renderTranslate();
+      } else if(currentTask === "wordorder"){
+        currentIndex = (currentIndex + 1) % wordorderItems.length;
+        renderWordOrder();
+      } else if(currentTask === "thirdform"){
+        currentIndex = (currentIndex + 1) % thirdFormItems.length;
+        renderThirdForm();
+      }
+    }
+
+    // Register attempt and scoring
+    function registerAttempt(wasCorrect){
+      attempts++;
+      if(wasCorrect) score++;
+      updateStatus();
+    }
+
+    // Feedback helper
+    function showFeedback(el, text, correct){
+      if(!el) return;
+      el.style.display = "block";
+      el.className = "feedback " + (correct ? "correct" : "wrong");
+      el.textContent = text;
+    }
+
+    // Fill task functions
+    function renderFill(){
+      const item = fillItems[currentIndex];
+      fillSentence.textContent = item.prompt;
+      fillAnswer.value = "";
+      fillFeedback.style.display = "none";
+    }
+
+    function normalizeAnswer(s){
+      return s.trim().toLowerCase().replace(/\s+/g," ").replace(/[.,!?;:]+$/,"");
+    }
+
+    function checkFill(){
+      const expected = fillItems[currentIndex];
+      const userRaw = fillAnswer.value || "";
+      const user = normalizeAnswer(userRaw);
+      // expected auxiliary depends on subject
+      const correctAux = (["he","she","it"].includes(expected.subject.toLowerCase())) ? "has" : "have";
+      const expectedCombined = (correctAux + " " + expected.pp).toLowerCase();
+      // Accept also if user writes subject + have/has + pp (e.g., "she has eaten"), or with capital letters
+      const altUser = user.replace(/^(\w+)\s+/,""); // remove leading single word if user included subject
+      const isCorrect = (user === expectedCombined) || (altUser === expectedCombined);
+
+      if(isCorrect){
+        registerAttempt(true);
+        showFeedback(fillFeedback, "Excellent! " + expected.subject + " " + correctAux + " " + expected.pp + ".", true);
+        // Move to next after short delay
+        setTimeout(nextQuestion, 1000);
+      } else {
+        registerAttempt(false);
+        // show Try again! in red and stay on the same question so the student can retry
+        showFeedback(fillFeedback, "Try again! Check have/has + past participle.", false);
+      }
+    }
+
+    function revealFill(){
+      const expected = fillItems[currentIndex];
+      const correctAux = (["he","she","it"].includes(expected.subject.toLowerCase())) ? "has" : "have";
+      showFeedback(fillFeedback, "Megoldás: " + expected.subject + " " + correctAux + " " + expected.pp + ".", true);
+    }
+
+    // Translate task functions
+    function renderTranslate(){
+      const item = translateItems[currentIndex];
+      translateSentence.textContent = item.hu;
+      translateInput.value = "";
+      translateFeedback.style.display = "none";
+    }
+
+    function normalizeSentence(s){
+      return s.trim().toLowerCase()
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/\s+/g," ")
+        .replace(/[.,!?;:]+$/,"")
+        .replace(/i've/g,"i have")
+        .replace(/he's/g,"he has")
+        .replace(/she's/g,"she has")
+        .replace(/it's/g,"it has")
+        .replace(/we've/g,"we have")
+        .replace(/they've/g,"they have")
+        .replace(/you've/g,"you have");
+    }
+
+    function checkTranslate(){
+      const expected = translateItems[currentIndex].en;
+      const user = translateInput.value || "";
+      const nexp = normalizeSentence(expected);
+      const nuser = normalizeSentence(user);
+      if(nuser === nexp){
+        registerAttempt(true);
+        showFeedback(translateFeedback, "Excellent!", true);
+        setTimeout(nextQuestion, 1000);
+      } else {
+        registerAttempt(false);
+        showFeedback(translateFeedback, "Try again!", false);
+      }
+    }
+
+    function revealTranslate(){
+      const expected = translateItems[currentIndex].en;
+      showFeedback(translateFeedback, "Megoldás: " + expected, true);
+    }
+
+    // Word order functions
+    let builtWords = [];
+
+    function renderWordOrder(){
+      const item = wordorderItems[currentIndex];
+      const shuffled = shuffleArray(item.words.slice());
+      builtWords = [];
+      wordButtons.innerHTML = "";
+      shuffled.forEach(w=>{
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "word-btn";
+        btn.dataset.word = w;
+        btn.textContent = w;
+        wordButtons.appendChild(btn);
+      });
+      built.textContent = "";
+      wordFeedback.style.display = "none";
+      wordClue.textContent = "Rendezd sorba: (kattints a szavakra) — szem előtt tartsd, hogy a mondat present perfect legyen.";
+    }
+
+    function appendBuilt(word){
+      builtWords.push(word);
+      built.textContent = builtWords.join(" ");
+    }
+
+    function resetBuilt(){
+      builtWords = [];
+      built.textContent = "";
+      Array.from(wordButtons.children).forEach(b=>b.classList.remove("disabled"));
+      wordFeedback.style.display = "none";
+    }
+
+    function checkWordOrder(){
+      const item = wordorderItems[currentIndex];
+      const user = builtWords.join(" ").trim();
+      const normalizedUser = normalizeSentence(user);
+      const normalizedCorrect = normalizeSentence(item.correct);
+      if(normalizedUser === normalizedCorrect){
+        registerAttempt(true);
+        showFeedback(wordFeedback, "Excellent! " + item.correct, true);
+        setTimeout(()=>{ resetBuilt(); nextQuestion(); }, 1000);
+      } else {
+        registerAttempt(false);
+        showFeedback(wordFeedback, "Try again!", false);
+      }
+    }
+
+    // Third form functions
+    function renderThirdForm(){
+      const item = thirdFormItems[currentIndex];
+      thirdClue.textContent = "Alapige: \"" + item.base + "\" — válaszd ki vagy írd be a 3. alakot.";
+      thirdChoices.innerHTML = "";
+      item.choices.forEach(c=>{
+        const div = document.createElement("div");
+        div.className = "choice";
+        div.dataset.value = c;
+        div.textContent = c;
+        thirdChoices.appendChild(div);
+      });
+      thirdInput.value = "";
+      thirdFeedback.style.display = "none";
+    }
+
+    function checkThirdForm(){
+      const item = thirdFormItems[currentIndex];
+      const answer = (thirdInput.value || "").trim().toLowerCase();
+      if(answer === item.pp.toLowerCase()){
+        registerAttempt(true);
+        showFeedback(thirdFeedback, "Excellent! A 3. alak: " + item.pp, true);
+        setTimeout(nextQuestion, 1000);
+      } else {
+        registerAttempt(false);
+        showFeedback(thirdFeedback, "Try again!", false);
+      }
+    }
+
+    // Utilities
+    function shuffleArray(arr){
+      for(let i=arr.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]]=[arr[j],arr[i]];
+      }
+      return arr;
+    }
+
+    function resetAll(){
+      score = 0; attempts = 0;
+      updateStatus();
+      loadTask(currentTask);
+    }
+
+    // Initialize app
+    init();
+
+    // Accessibility: allow Enter to submit in inputs
+    fillAnswer.addEventListener("keydown", (e)=>{ if(e.key === "Enter"){ e.preventDefault(); checkFill(); }});
+    translateInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); checkTranslate(); }});
+    thirdInput.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ e.preventDefault(); checkThirdForm(); }});
+
+  </script>
+</body>
+</html>
